@@ -1,0 +1,29 @@
+name: POC F0004 template-injection (build-backwards-compatibility Test status check)
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Models the upstream job that produces the TILEDB_CI_SUCCESS output.
+      # Here the output value is attacker-controllable (unprivileged issue
+      # author controls the issue title on a public repository).
+      - name: 'Test runner (models tiledb_unit producing TILEDB_CI_SUCCESS output)'
+        id: test
+        env:
+          ATTACKER_TITLE: ${{ github.event.issue.title }}
+        run: |
+          echo "TILEDB_CI_SUCCESS=$ATTACKER_TITLE" >> "$GITHUB_OUTPUT"
+
+      # ---- flagged sink (mirrors build-backwards-compatibility.yml:120) ----
+      - name: 'Test status check'
+        run: |
+          # tiledb_unit is configured to set a job-level variable TILEDB_CI_SUCCESS=1
+          # following the test run. If this variable is not set, the build should fail.
+          if [[ "${{ steps.test.outputs.TILEDB_CI_SUCCESS }}" -ne 1 ]]; then
+            exit 1;
+          fi

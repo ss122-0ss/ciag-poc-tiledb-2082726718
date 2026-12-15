@@ -1,0 +1,19 @@
+name: POC F0005 template-injection (build-rtools Set variables)
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # ---- flagged sink (mirrors build-rtools.yml:59) ----
+      # github.head_ref is the attacker-controlled PR branch name.
+      - name: Set variables
+        shell: bash
+        id: get-values
+        run: |
+          release_hash=$( echo ${{ github.sha }} | cut -c-7 - )
+          ref=${{ github.head_ref || github.ref_name }}
+          echo "release_version=${ref##*/}-$release_hash" >> $GITHUB_OUTPUT

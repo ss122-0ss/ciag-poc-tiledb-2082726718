@@ -1,0 +1,31 @@
+name: POC F0006 template-injection (build-rtools Rename release artifact)
+on:
+  pull_request:
+    types: [opened, synchronize]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Setup step kept SAFE (env-based) so the only injection point is the
+      # flagged sink below; the output value still carries the attacker-controlled
+      # PR branch name (github.head_ref).
+      - name: Set variables
+        shell: bash
+        id: get-values
+        env:
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          release_hash=$( echo ${{ github.sha }} | cut -c-7 - )
+          ref="$HEAD_REF"
+          echo "release_version=${ref##*/}-$release_hash" >> $GITHUB_OUTPUT
+
+      # ---- flagged sink (mirrors build-rtools.yml:64-65) ----
+      - name: "Rename release artifact and create sha256 hash"
+        run: |
+          mkdir release
+          echo poc-artifact > tiledb-artifact.pkg.tar.zst
+          mv tiledb-artifact.pkg.tar.zst release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst
+          sha256sum release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst > release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst.sha256
+          ls -la release/
